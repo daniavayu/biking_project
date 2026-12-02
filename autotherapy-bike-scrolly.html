@@ -1,0 +1,458 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The autotherapy of buying a bike</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,600;12..96,800&family=Fraunces:ital,opsz,wght@0,9..144,300;0,9..144,500;1,9..144,300;1,9..144,500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg-muted: #ece8e1;      /* the "almost" phase: grey, quiet */
+    --bg-bought: #f4dccf;     /* after she buys the bike: color floods in */
+    --ink: #2a2522;
+    --ink-soft: rgba(42, 37, 34, .6);
+    --pink: #e8336d;          /* bar-tape pink: used only for the counter */
+    --print: #ffffff;         /* white border of the photo prints */
+    --serif: "Fraunces", Georgia, serif;
+    --font: "Bricolage Grotesque", "Helvetica Neue", Arial, sans-serif;
+    color-scheme: light;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg-muted: #14191f;
+      --bg-bought: #0f3b3a;
+      --ink: #eef2f4;
+      --ink-soft: rgba(238, 242, 244, .62);
+      --pink: #ff6b97;
+      --print: #e9eef0;
+      color-scheme: dark;
+    }
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html { scroll-behavior: smooth; }
+  body {
+    font-family: var(--font);
+    color: var(--ink);
+    background: var(--bg-muted);
+    transition: background-color 1.8s ease;
+    -webkit-font-smoothing: antialiased;
+    overflow-x: hidden;
+  }
+  body.bought { background: var(--bg-bought); }
+
+  /* ---------- progress + counter ---------- */
+  .progress {
+    position: fixed; inset: 0 0 auto 0; height: 2px; z-index: 20;
+    background: transparent;
+  }
+  .progress i { display: block; height: 100%; width: 0; background: var(--pink); }
+
+  .counter {
+    position: fixed; left: clamp(14px, 3vw, 32px); bottom: clamp(14px, 3vw, 28px);
+    z-index: 20; display: flex; align-items: baseline; gap: .6rem;
+    padding: .55rem 1.1rem .55rem .9rem; border-radius: 999px;
+    background: rgba(255, 255, 255, .55); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+    box-shadow: 0 6px 24px rgba(60, 40, 30, .12);
+    opacity: 0; transition: opacity .5s ease;
+    pointer-events: none;
+  }
+  .counter.on { opacity: 1; }
+  .counter b {
+    font-family: var(--serif); font-size: clamp(2rem, 5vw, 3.2rem); font-weight: 500; line-height: .9;
+    color: var(--pink); font-variant-numeric: tabular-nums;
+  }
+  .counter span { font-size: .8rem; font-weight: 600; text-transform: lowercase; letter-spacing: .02em; max-width: 9ch; line-height: 1.1; }
+
+  /* ---------- hero ---------- */
+  .hero {
+    min-height: 100svh; position: relative; overflow: hidden;
+    display: grid; align-content: center; justify-items: start;
+    padding: 10vh 6vw 14vh;
+  }
+  .hero h1 {
+    position: relative; z-index: 2;
+    font-family: var(--serif); font-size: clamp(2.6rem, 8.5vw, 7rem); font-weight: 300;
+    line-height: .95; letter-spacing: -.03em; max-width: 11ch;
+  }
+  .hero p {
+    position: relative; z-index: 2; margin-top: 1.6rem;
+    font-size: clamp(1rem, 1.8vw, 1.3rem); max-width: 34ch; color: var(--ink-soft);
+    line-height: 1.35;
+  }
+  .hero .cue { margin-top: 2.2rem; font-weight: 600; color: var(--ink); letter-spacing: .14em; text-transform: uppercase; font-size: .78rem; }
+  .hero .cue::after { content: " ↓"; display: inline-block; animation: bob 1.8s ease-in-out infinite; }
+  @keyframes bob { 50% { transform: translateY(5px); } }
+  .pile { position: absolute; inset: 0; z-index: 1; }
+  .pile .print {
+    position: absolute; width: clamp(110px, 17vw, 230px);
+    transform: rotate(var(--r));
+    padding: 2px; box-shadow: 0 12px 30px rgba(60, 40, 30, .22);
+  }
+  .pile .print .frame.ph-frame { aspect-ratio: 4 / 5; }
+
+  /* ---------- scenes ---------- */
+  .scene {
+    min-height: 100svh;
+    display: grid; align-items: center; gap: clamp(1.5rem, 5vw, 5rem);
+    padding: 14vh 6vw 16vh;
+    grid-template-columns: 1fr;
+  }
+  @media (min-width: 860px) {
+    .scene.has-photos { grid-template-columns: 1fr 1fr; }
+    .scene.has-photos.flip .photos { order: 2; }
+  }
+  .text { display: grid; gap: .55em; align-content: center; }
+  .beat {
+    font-family: var(--serif); font-size: clamp(1.8rem, 4vw, 3.3rem); font-weight: 300;
+    line-height: 1.12; letter-spacing: -.015em; max-width: 20ch;
+    opacity: 0; transition: opacity .6s ease;
+    transition-delay: var(--d, 0s);
+  }
+  .beat.in { opacity: 1; }
+  .beat.big {
+    font-size: clamp(3.6rem, 15vw, 12rem); font-weight: 300; font-style: italic;
+    letter-spacing: -.04em; line-height: .9; max-width: none;
+  }
+  .beat.quote { font-weight: 300; }
+  .beat.quote em { font-style: italic; font-weight: 500; color: var(--pink); }
+
+  .scene.type-only { justify-items: start; }
+
+  /* ---------- photos: loose prints, like the camera roll ---------- */
+  .photos { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 0; }
+  .print {
+    background: var(--print); padding: 2px;
+    width: min(100%, 520px); border-radius: 2px;
+    box-shadow: 0 2px 4px rgba(60, 40, 30, .08), 0 18px 40px rgba(60, 40, 30, .18);
+    transform: rotate(var(--r, -2deg));
+    margin: 0 -6px;
+  }
+  .photos .print:nth-child(2) { --r: 3deg; margin-top: 3rem; }
+  .photos .print:nth-child(3) { --r: -4deg; margin-top: -1rem; }
+  .photos.many .print { width: min(48%, 320px); }
+  .frame { position: relative; overflow: hidden; }
+  .frame.ph-frame { aspect-ratio: 4 / 5; }
+  .frame.has-img { cursor: zoom-in; }
+  .frame img {
+    width: 100%; height: auto; display: block;
+    filter: none;
+    transition: filter 1.6s ease;
+  }
+  body.bought .frame img { filter: none; }
+  .print figcaption { display: none; }  /* no hay espacio en un marco delgado */
+  .print figcaption {
+    position: absolute; left: 10px; bottom: 7px;
+    font-family: var(--serif); font-style: italic; font-size: .8rem; color: #7a6f68;
+  }
+
+  .ph {  /* placeholder shown until you add a real photo */
+    width: 100%; height: 100%;
+    display: grid; place-content: center; text-align: center; gap: .4rem;
+    padding: .8rem;
+    background: repeating-linear-gradient(135deg, #cfd5da 0 10px, #c3cad0 10px 20px);
+    color: #3d4852; font-size: .85rem; line-height: 1.25;
+  }
+  .ph strong { font-size: .75rem; font-weight: 600; opacity: .8; }
+
+  /* ---------- full-bleed photo (the pause) ---------- */
+  .scene.bleed .print { box-shadow: none; border-radius: 0; }
+  .scene.bleed { padding: 0; min-height: 100svh; display: block; }
+  .scene.bleed .frame { height: 100svh; width: 100%; display: grid; place-items: center; }
+  .scene.bleed .frame img { width: auto; height: auto; max-width: 100%; max-height: 100svh; }
+
+  /* ---------- lightbox: click a photo to see it full size ---------- */
+  .lightbox {
+    position: fixed; inset: 0; z-index: 50; display: none;
+    place-items: center; padding: 2vmin; background: rgba(8, 10, 12, .94); cursor: zoom-out;
+  }
+  .lightbox.on { display: grid; }
+  .lightbox img { max-width: 100%; max-height: 100%; width: auto; height: auto; display: block; filter: none; }
+
+  /* ---------- end ---------- */
+  .scene.finale { min-height: 100svh; align-content: center; }
+  .credits { padding: 0 6vw 18vh; color: var(--ink-soft); font-family: var(--serif); font-style: italic; font-size: 1rem; }
+
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+    body, .beat, .frame img, .counter { transition: none; }
+    .beat { opacity: 1; }
+  }
+  :focus-visible { outline: 3px solid var(--pink); outline-offset: 3px; }
+</style>
+</head>
+<body>
+
+<div class="progress" aria-hidden="true"><i id="bar"></i></div>
+<div class="counter" id="counter" aria-hidden="true"><b id="cNum">0</b><span id="cLabel"></span></div>
+
+<main id="story"></main>
+
+<script>
+/* =====================================================================
+   EDITA AQUÍ
+   - src: ruta a tu foto (ej. "fotos/01.jpg"). Si está vacío, se ve un
+     recuadro de ayuda con la idea de la foto.
+   - hint: la idea de la foto (solo se ve mientras no pongas src).
+   - cap: texto chiquito al pie de la foto (opcional), tipo "IMG_2021".
+   ===================================================================== */
+
+const HERO_PHOTOS = [
+  { src: "pictures/7.jpeg", hint: "foto suelta de cualquier año", cap: "" },
+  { src: "pictures/134.jpeg", hint: "foto suelta de cualquier año", cap: "" },
+  { src: "pictures/61.jpeg", hint: "foto suelta de cualquier año", cap: "" },
+  { src: "pictures/59.jpeg", hint: "foto suelta de cualquier año", cap: "" },
+  { src: "pictures/74.jpeg", hint: "foto suelta de cualquier año", cap: "" },
+  { src: "pictures/89.jpeg", hint: "foto suelta de cualquier año", cap: "" },
+];
+
+const SCENES = [
+  { // 1
+    beats: [{ t: "I have wanted a road bike for five years." }],
+    photos: [{ src: "pictures/141.jpeg", hint: "Tú mirando una bici (vitrina, tienda, pantalla)", cap: "IMG_0001" }],
+  },
+  { // 2
+    type: "type-only",
+    beats: [
+      { t: "Not a typo.", d: 0 },
+      { t: "Five.", big: true, d: 1.3 },
+      { t: "Years.", big: true, d: 2.1 },
+    ],
+  },
+  { // 3
+    beats: [{ t: "I was the first in my circle to bike. Then everyone got a really good bike. Except me." }],
+    counter: { n: 1, label: "years of almost" },
+    photos: [
+      { src: "pictures/112.jpeg", hint: "Tú en bici con tu familia (foto vieja)", cap: "" },
+      { src: "pictures/42.jpeg", hint: "Tus amigos con sus bicis buenas, tú en la esquina", cap: "" },
+    ],
+  },
+  { // 4
+    beats: [{ t: "My uncle, my friend, my sister: all said, <em>“You would fly.”</em>", cls: "quote", html: true }],
+    counter: { n: 2, label: "years of almost" },
+    photos: [
+      { src: "", hint: "Tu tío / tu hermana / tu amigo en sus bicis", cap: "" },
+      { src: "", hint: "Tu cara de “sí, claro”", cap: "" },
+    ],
+  },
+  { // 5
+    beats: [
+      { t: "So I researched.", d: 0 },
+      { t: "I called strangers.", d: .9 },
+      { t: "I stalked Marketplace.", d: 1.8 },
+      { t: "I bargained with friends, and not-so-friends.", d: 2.7 },
+    ],
+    counter: { n: 3, label: "years of almost" },
+    photos: [
+      { src: "", hint: "Captura de Marketplace / búsquedas", cap: "" },
+      { src: "", hint: "La bici que intentaste comprarle a tu amigo", cap: "" },
+      { src: "", hint: "La bici gratis que te regalaron", cap: "" },
+    ],
+  },
+  { // 6
+    beats: [
+      { t: "I even sold my bike back home to save money.", d: 0 },
+      { t: "Then I moved to Chicago… and didn’t buy one.", d: 1.4 },
+    ],
+    counter: { n: 4, label: "years of almost" },
+    photos: [{ src: "", hint: "Tú con tu bici de antes / mudanza / Chicago", cap: "" }],
+  },
+  { // 7
+    beats: [{ t: "Divvy gives you 45 minutes. After that, I become a person looking for parking." }],
+    counter: { n: 5, label: "years of almost" },
+    photos: [
+      { src: "", hint: "Tú en un Divvy (selfie)", cap: "" },
+      { src: "", hint: "Tú buscando donde estacionar el Divvy", cap: "" },
+    ],
+  },
+  { // 8
+    beats: [{ t: "Meanwhile, I helped everyone else carry home their brand new bikes." }],
+    counter: { n: 5, label: "years of almost" },
+    photos: [
+      { src: "", hint: "Cargando la bici nueva de tu amigo", cap: "" },
+      { src: "", hint: "Tu amiga probando su bici nueva", cap: "" },
+    ],
+  },
+  { // 9  -> aquí el fondo se llena de color
+    id: "bought",
+    type: "type-only",
+    beats: [{ t: "And then, finally, I bought one.", big: true }],
+    counter: { n: 1, label: "days riding" },
+    bought: true,
+  },
+  { // 10
+    beats: [{ t: "I got on it and everything made sense. I’d been crazy to resist something so obvious." }],
+    counter: { n: 1, label: "days riding" },
+    bought: true,
+    photos: [
+      { src: "", hint: "Autorretrato: tú y la bici nueva (el día de la compra)", cap: "" },
+      { src: "", hint: "Tus manos en el manubrio / tus pies en los pedales", cap: "" },
+    ],
+  },
+  { // 11 la pausa
+    bleed: true,
+    bought: true,
+    counter: null,
+    photos: [{ src: "", hint: "LA FOTO: tú sonriendo en la bici, pantalla completa", cap: "" }],
+  },
+  { // 12 + 13
+    type: "finale",
+    beats: [
+      { t: "It felt like a circle closing, and like I was finally ready to begin.", d: 0 },
+      { t: "Five years to start. Worth it.", big: true, d: 1.8 },
+    ],
+    counter: { n: 0, label: "years of almost" },
+    bought: true,
+  },
+];
+
+/* =====================================================================
+   Lo de abajo arma la página. No necesitas tocarlo.
+   ===================================================================== */
+
+function printEl(p, i) {
+  const fig = document.createElement("figure");
+  fig.className = "print";
+  const frame = document.createElement("div");
+  frame.className = "frame";
+  if (p.src) {
+    const img = document.createElement("img");
+    img.src = p.src; img.alt = p.alt || p.hint || ""; img.loading = "lazy";
+    frame.appendChild(img);
+    frame.classList.add("has-img");
+    frame.addEventListener("click", () => openLightbox(img.src, img.alt));
+  } else {
+    frame.classList.add("ph-frame");
+    const ph = document.createElement("div");
+    ph.className = "ph"; ph.setAttribute("role", "img"); ph.setAttribute("aria-label", p.hint || "photo");
+    ph.innerHTML = "<strong>FOTO AQUÍ</strong><span></span>";
+    ph.querySelector("span").textContent = p.hint || "";
+    frame.appendChild(ph);
+  }
+  fig.appendChild(frame);
+  if (p.cap) { const c = document.createElement("figcaption"); c.textContent = p.cap; fig.appendChild(c); }
+  return fig;
+}
+
+const lb = document.createElement("div");
+lb.className = "lightbox"; lb.innerHTML = "<img alt=''>";
+document.body.appendChild(lb);
+function openLightbox(src, alt) { lb.firstChild.src = src; lb.firstChild.alt = alt || ""; lb.classList.add("on"); }
+lb.addEventListener("click", () => lb.classList.remove("on"));
+addEventListener("keydown", e => { if (e.key === "Escape") lb.classList.remove("on"); });
+
+const story = document.getElementById("story");
+
+// hero
+(function buildHero() {
+  const hero = document.createElement("section");
+  hero.className = "hero";
+  hero.innerHTML = `
+    <div class="pile" aria-hidden="true"></div>
+    <h1>The autotherapy of buying a bike</h1>
+    <p>These are loose photos from my camera roll, in no logical order - or so I thought. Together they somehow tell a story.</p>
+    <p class="cue">Does it? Am I crazy?.</p>`;
+  const pile = hero.querySelector(".pile");
+  const spots = [
+    { top: "6%", left: "58%", r: "-6deg" }, { top: "4%", left: "80%", r: "5deg" },
+    { top: "34%", left: "66%", r: "3deg" }, { top: "46%", left: "84%", r: "-4deg" },
+    { top: "68%", left: "56%", r: "6deg" }, { top: "72%", left: "76%", r: "-3deg" },
+  ];
+  HERO_PHOTOS.forEach((p, i) => {
+    const el = printEl(p, i);
+    const s = spots[i % spots.length];
+    el.style.top = s.top; el.style.left = s.left; el.style.setProperty("--r", s.r);
+    pile.appendChild(el);
+  });
+  story.appendChild(hero);
+})();
+
+// scenes
+SCENES.forEach((s, idx) => {
+  const sec = document.createElement("section");
+  const hasPhotos = s.photos && s.photos.length && !s.bleed;
+  sec.className = "scene" + (hasPhotos ? " has-photos" : "") + (idx % 2 ? " flip" : "")
+    + (s.type === "type-only" ? " type-only" : "") + (s.type === "finale" ? " finale" : "")
+    + (s.bleed ? " bleed" : "");
+  if (s.counter !== undefined) sec.dataset.counter = JSON.stringify(s.counter);
+  if (s.bought) sec.dataset.bought = "1";
+  if (s.id === "bought") sec.dataset.flip = "1";
+
+  if (s.bleed) {
+    const f = printEl(s.photos[0]);
+    f.style.cssText = "padding:0;width:100%;margin:0;transform:none;background:none";
+    sec.appendChild(f);
+  } else {
+    if (hasPhotos) {
+      const ph = document.createElement("div");
+      ph.className = "photos" + (s.photos.length > 2 ? " many" : "");
+      s.photos.forEach((p, i) => ph.appendChild(printEl(p, i)));
+      sec.appendChild(ph);
+    }
+    if (s.beats) {
+      const t = document.createElement("div");
+      t.className = "text";
+      s.beats.forEach((b, bi) => {
+        const d = document.createElement("p");
+        d.className = "beat" + (b.big ? " big" : "") + (b.cls ? " " + b.cls : "");
+        d.style.setProperty("--d", (b.d !== undefined ? b.d : 0) + "s");
+        if (b.html) d.innerHTML = b.t; else d.textContent = b.t;
+        t.appendChild(d);
+      });
+      sec.appendChild(t);
+    }
+  }
+  story.appendChild(sec);
+});
+
+const credits = document.createElement("p");
+credits.className = "credits";
+credits.textContent = "Photos by me, of me, and of other people biking.";
+story.appendChild(credits);
+
+// reveal beats once, when their scene is mostly in view
+const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+const beatObs = new IntersectionObserver((entries) => {
+  entries.forEach(e => {
+    if (e.isIntersecting) {
+      e.target.querySelectorAll(".beat").forEach(b => b.classList.add("in"));
+      beatObs.unobserve(e.target);
+    }
+  });
+}, { threshold: 0.35 });
+document.querySelectorAll(".scene").forEach(s => reduce ? s.querySelectorAll(".beat").forEach(b => b.classList.add("in")) : beatObs.observe(s));
+
+// counter + color change follow the scene crossing the middle of the screen
+const counter = document.getElementById("counter");
+const cNum = document.getElementById("cNum");
+const cLabel = document.getElementById("cLabel");
+const midObs = new IntersectionObserver((entries) => {
+  entries.forEach(e => {
+    if (!e.isIntersecting) return;
+    const sec = e.target;
+    document.body.classList.toggle("bought", !!sec.dataset.bought);
+    if (sec.dataset.counter) {
+      const c = JSON.parse(sec.dataset.counter);
+      if (c) { cNum.textContent = c.n; cLabel.textContent = c.label; counter.classList.add("on"); }
+      else counter.classList.remove("on");
+    } else if (sec.dataset.counter === undefined && !sec.classList.contains("scene")) {
+      counter.classList.remove("on");
+    }
+  });
+}, { rootMargin: "-48% 0px -48% 0px", threshold: 0 });
+document.querySelectorAll(".scene").forEach(s => midObs.observe(s));
+document.querySelector(".hero") && new IntersectionObserver((en) => {
+  en.forEach(e => { if (e.isIntersecting) { counter.classList.remove("on"); document.body.classList.remove("bought"); } });
+}, { rootMargin: "-48% 0px -48% 0px" }).observe(document.querySelector(".hero"));
+
+// progress bar
+const bar = document.getElementById("bar");
+addEventListener("scroll", () => {
+  const h = document.documentElement.scrollHeight - innerHeight;
+  bar.style.width = (h > 0 ? (scrollY / h) * 100 : 0) + "%";
+}, { passive: true });
+</script>
+</body>
+</html>
